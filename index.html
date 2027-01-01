@@ -221,7 +221,7 @@
         <ul style="color:var(--muted); line-height:1.7; padding-left:18px;">
           <li>Coin taphaa qabxii/tajaajila keessaaf malee qumaara (deposit-to-win) miti.</li>
           <li>Password, OTP, PIN, fi CVV gonkumaa hin sassaabaman.</li>
-          <li>Supabase URL fi anonKey qofa fayyadami; service_role key hin kaa'in.</li>
+          <li>Supabase URL fi publishable key qofa fayyadami; secret key hin kaa'in.</li>
         </ul>
       </div>
     </section>
@@ -236,17 +236,17 @@
   </nav>
 
   <script>
-    // ASITTI Supabase URL fi ANON KEY keetii galchi
+    // Project URL kee (https://xxxx.supabase.co) bakka REPLACE_WITH_YOUR_PROJECT_URL buusi
     const SUPABASE_CONFIG = {
-      url: "https://YOUR-PROJECT.supabase.co",
-      anonKey: "YOUR_ANON_KEY"
+      url: "REPLACE_WITH_YOUR_PROJECT_URL",
+      anonKey: "sb_publishable_NXUSWQZC0SHz6f3gJtBBiw_qTTikFzj"
     };
 
     const isSupabaseReady =
       window.supabase &&
       SUPABASE_CONFIG.url.startsWith("https://") &&
-      !SUPABASE_CONFIG.url.includes("YOUR-PROJECT") &&
-      SUPABASE_CONFIG.anonKey !== "YOUR_ANON_KEY";
+      !SUPABASE_CONFIG.url.includes("REPLACE_WITH_YOUR_PROJECT_URL") &&
+      Boolean(SUPABASE_CONFIG.anonKey);
 
     const sb = isSupabaseReady
       ? window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey)
@@ -359,7 +359,7 @@
       const ql = q.toLowerCase();
       let reply = "Gaaffii kee hubadheera. Kutaa Barnootaa keessaa mata-duree filadhu ykn gaaffii ifa ta'e (konkolaataa, web, AI, hiika) gaafadhu.";
       if (ql.includes("stop") || ql.includes("konkolaataa")) reply = "Mallattoon STOP guutummaatti dhaabbachuun tiraafikaa mirkaneessuu gaafata.";
-      else if (ql.includes("supabase") || ql.includes("github")) reply = "GitHub Pages irratti index.html fe'i; booda SUPABASE_CONFIG keessatti URL fi anonKey galchi.";
+      else if (ql.includes("supabase") || ql.includes("github")) reply = "GitHub Pages irratti index.html fe'i; booda SUPABASE_CONFIG keessatti URL fi publishable key mirkaneessi.";
       else if (ql.includes("hello") || ql.includes("akkam")) reply = "Nagaa! Akkamitti si gargaaruu danda'a? / Hello! How can I help?";
       setTimeout(() => addChat(reply, "bot"), 250);
     }
