@@ -1,5 +1,5 @@
 
-👑 OROMIA DIGITAL
+👑 BADHASA WORLD
 3D WORLD — loading...
 
 Prototype • Virtual game world
@@ -38,3 +38,64 @@ Hiriyoota
 🕺
 ⬆
 ✋
+
+<!DOCTYPE html>
+<html lang="om">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BADHASA WORLD — 3D Prototype</title>
+<style>
+:root{--gold:#ffd34e;--dark:#080d18;--glass:rgba(7,12,23,.78);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a2a;font-family:Arial,sans-serif;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;z-index:3;pointer-events:none}
+.top{top:10px;left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 25px #0006;backdrop-filter:blur(10px)}
+.profile{display:flex;align-items:center;gap:9px;padding:8px 11px;min-width:155px}
+.avatarIcon{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#f7c63d,#7a4d00);display:grid;place-items:center;color:#161616;font-size:23px;border:2px solid #ffe17b}
+.name{font-weight:800;font-size:14px}.level{font-size:11px;color:#d8dce5;margin-top:5px}.bar{height:6px;background:#303b50;border-radius:9px;margin-top:5px;overflow:hidden;width:95px}.bar i{display:block;width:62%;height:100%;background:var(--gold)}
+.currency{display:flex;gap:6px}.coin{padding:11px 12px;font-weight:800;font-size:13px;white-space:nowrap}.coin b{color:var(--gold);font-size:17px;margin-right:4px}
+.brand{position:absolute;top:11px;left:50%;transform:translateX(-50%);text-align:center;padding:8px 18px;border:2px solid #d99e20;background:linear-gradient(145deg,#1b1e29,#05070b);border-radius:14px;box-shadow:0 5px 0 #50370b,0 8px 20px #0008;font-weight:1000;letter-spacing:1px;color:#ffda55;font-size:clamp(15px,3vw,25px);text-shadow:2px 3px #5b3200;white-space:nowrap}
+.actions{display:flex;gap:5px;pointer-events:auto}.action{border:1px solid var(--line);background:var(--glass);color:white;border-radius:12px;padding:9px 8px;min-width:49px;font-size:10px;font-weight:700}.action span{display:block;font-size:20px;margin-bottom:2px}
+.rightModes{right:10px;top:29%;display:grid;gap:8px;pointer-events:auto;width:130px}
+.mode{border:1px solid #ffffff55;border-radius:12px;padding:10px 8px;color:#fff;font-weight:800;text-align:left;box-shadow:0 4px 12px #0006;font-size:13px;text-shadow:0 1px 2px #000}
+.mode small{display:block;font-size:10px;opacity:.85;margin-top:3px;font-weight:500}
+.blue{background:linear-gradient(135deg,#087be7,#06418f)}.green{background:linear-gradient(135deg,#21b84b,#08652c)}.purple{background:linear-gradient(135deg,#a32be3,#52108a)}.red{background:linear-gradient(135deg,#ed3c35,#8d1118)}.orange{background:linear-gradient(135deg,#f39a21,#a94b05)}
+.leftInfo{left:10px;top:116px;padding:9px 12px;font-size:12px;line-height:1.7}.dot{color:#4cff72}
+.minimap{position:fixed;left:10px;top:10px;transform:translateY(110px);width:112px;height:112px;border-radius:50%;border:3px solid #fff9;background:radial-gradient(circle,#6aa86b 0 18%,#9acb73 19% 34%,#5a9b70 35% 55%,#315b79 56%);box-shadow:0 5px 15px #0008;overflow:hidden;z-index:2}.minimap:before{content:"";position:absolute;inset:15px 48px;background:#e5d7ae;transform:rotate(45deg);width:10px}.minimap:after{content:"▲";position:absolute;left:49px;top:43px;color:white;text-shadow:0 2px 4px #000;font-size:17px}
+.bottom{left:10px;right:10px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.joystick{width:118px;height:118px;border-radius:50%;border:2px solid #ffffff66;background:#10182799;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 5px 15px #0006}
+.stick{position:absolute;width:48px;height:48px;border-radius:50%;left:33px;top:33px;background:#d8deebaa;border:2px solid #fff9;box-shadow:0 3px 8px #0008}
+.chat{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:9px 12px;max-width:340px;flex:1;margin:0 5px 4px}.chat input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:13px}.chat button{background:transparent;border:0;color:white;font-size:20px}
+.controls{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}.circle{width:55px;height:55px;border-radius:50%;border:2px solid #ffffff88;background:#101827bb;color:white;font-size:22px;box-shadow:0 4px 12px #0007}.circle.big{width:68px;height:68px;font-size:27px}
+.statChip{flex:1;min-width:95px;background:#101d30;border:1px solid #ffffff20;border-radius:10px;padding:8px;text-align:center}.statChip b{display:block;color:#ffd34e;font-size:17px;margin-top:3px}.gameBtn{padding:10px 13px;border:1px solid #ffffff22;border-radius:10px;background:#d99f23;color:#151515;font-weight:800}.toast{position:fixed;z-index:5;left:50%;top:20%;transform:translateX(-50%);background:#101827ed;border:1px solid #e8bb45;border-radius:12px;padding:11px 16px;display:none;font-size:13px;box-shadow:0 6px 20px #0008}
+#loading{position:fixed;inset:0;z-index:10;background:#07101d;display:grid;place-items:center;text-align:center}
+.loadbox{padding:24px}.loadtitle{font-size:30px;font-weight:1000;color:var(--gold)}.loadbar{height:6px;width:210px;background:#28364b;border-radius:8px;margin:15px auto;overflow:hidden}.loadbar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#d99a18,#ffe17b);animation:load 1.2s ease-in-out infinite alternate}@keyframes load{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+@media(max-width:600px){.actions .action:nth-child(n+3){display:none}.rightModes{width:112px;top:31%;}.mode{padding:8px 6px;font-size:12px}.leftInfo{top:120px}.minimap{width:94px;height:94px}.bottom{bottom:9px}.joystick{width:104px;height:104px}.stick{left:28px;top:28px}.chat{max-width:180px}.circle{width:47px;height:47px}.circle.big{width:58px;height:58px}.profile{min-width:0}.currency{display:none}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading"><div class="loadbox"><div class="loadtitle">👑 BADHASA WORLD</div><div>3D WORLD — loading...</div><div class="loadbar"><i></i></div><small>Prototype • Virtual game world</small></div></div>
+<div class="hud top">
+  <div class="panel profile"><div class="avatarIcon">🦁</div><div><div class="name">Badho_jb</div><div class="level">LV. 01 · Explorer</div><div class="bar"><i></i></div></div></div>
+  <div class="currency"><div class="panel coin"><b>🟡</b> 1,250</div><div class="panel coin"><b>💎</b> 25</div></div>
+  <div class="actions"><button class="action" onclick="notice('Badhaasniin yeroo ammaa virtual qofaadha.')"><span>🎁</span>Rewards</button><button class="action" onclick="notice('Ranking: yeroo ammaa prototype dha.')"><span>🏆</span>Ranking</button><button class="action" onclick="notice('Friends online feature yeroo itti aanu keessatti dabalama.')"><span>👥</span>Friends</button><button class="action" onclick="notice('Settings: camera fi controls fooyyessuun itti fufa.')"><span>⚙️</span>Settings</button></div>
+</div>
+<div class="brand">👑 BADHASA WORLD</div>
+<div class="minimap"></div>
+<div class="hud leftInfo panel"><div><span class="dot">●</span> OROMIA HUB</div><div>🌐 Single-player demo</div></div>
+<div class="hud rightModes">
+ <button class="mode blue" onclick="openMode('runner')">🏃 RUNNER<small>Fiigicha</small></button>
+ <button class="mode green" onclick="openMode('builder')">🧱 BUILDER<small>Ijaarsaa</small></button>
+ <button class="mode purple" onclick="openMode('puzzle')">🧩 PUZZLE<small>Sammuu</small></button>
+ <button class="mode red" onclick="openMode('arena')">🎯 ARENA<small>Dorgommii</small></button>
+ <button class="mode orange" onclick="openMode('lobby')">👥 LOBBY<small>Hiriyoota</small></button>
+</div>
+<div class="hud bottom">
+ <div class="joystick" id="joy"><div class="stick" id="stick"></div></div>
+ <div class="chat panel"><span>💬</span><input id="chatInput" placeholder="Ergaa barreessi..."><button onclick="sendChat()">➤</button></div>
+ <div class="controls"><button class="circle" onclick="notice('Emote feature itti aanu keessatti dabalama.')">🕺</button><button class="circle big" id="jump">⬆</button><button class="circle" onclick="notice('Interact: wanta naannoo kee jiru ilaali.')">✋</button></div>
+</div>
+
