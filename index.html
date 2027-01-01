@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>OROMIA DIGITAL WORLD 🌍</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #071310;
@@ -151,7 +152,7 @@
       </div>
     </section>
 
-    <!-- 3. LEARNING HUB (ALL EDUCATION TOGETHER) -->
+    <!-- 3. LEARNING HUB -->
     <section id="view-learn" class="view">
       <div class="card">
         <h2>📚 Kutaa Barnootaa (Bakka Tokkotti)</h2>
@@ -174,7 +175,7 @@
       </div>
     </section>
 
-    <!-- 4. GAME HUB (SEPARATE) -->
+    <!-- 4. GAME HUB -->
     <section id="view-game" class="view">
       <div class="card">
         <h2>🎮 Oromia Star Coin Game</h2>
@@ -220,7 +221,7 @@
         <ul style="color:var(--muted); line-height:1.7; padding-left:18px;">
           <li>Coin taphaa qabxii/tajaajila keessaaf malee qumaara (deposit-to-win) miti.</li>
           <li>Password, OTP, PIN, fi CVV gonkumaa hin sassaabaman.</li>
-          <li>Scale guddaa (1M+ users) fi auth/coins dhugaaf Supabase Edge Functions fayyadami.</li>
+          <li>Supabase URL fi anonKey qofa fayyadami; service_role key hin kaa'in.</li>
         </ul>
       </div>
     </section>
@@ -235,11 +236,21 @@
   </nav>
 
   <script>
-    // Optional Supabase config (replace with your project credentials)
+    // ASITTI Supabase URL fi ANON KEY keetii galchi
     const SUPABASE_CONFIG = {
       url: "https://YOUR-PROJECT.supabase.co",
       anonKey: "YOUR_ANON_KEY"
     };
+
+    const isSupabaseReady =
+      window.supabase &&
+      SUPABASE_CONFIG.url.startsWith("https://") &&
+      !SUPABASE_CONFIG.url.includes("YOUR-PROJECT") &&
+      SUPABASE_CONFIG.anonKey !== "YOUR_ANON_KEY";
+
+    const sb = isSupabaseReady
+      ? window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey)
+      : null;
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -269,6 +280,15 @@
         : `Keessummaa (Guest) — Coins: ${state.coins}`;
     }
 
+    async function loadAdFromSupabase() {
+      if (!sb) return;
+      const { data } = await sb.from("ads").select("*").eq("id", 1).maybeSingle();
+      if (data) {
+        state.ad = { title: data.title, text: data.body };
+        save();
+      }
+    }
+
     function openView(name) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById("view-" + name).classList.add("active");
@@ -287,20 +307,27 @@
       save();
     }
 
-    function signUp() {
+    async function signUp() {
       const name = suName.value.trim(), email = suEmail.value.trim(), pass = suPass.value;
       if (!name || !email || !pass) return authStatus.textContent = "Dirqama hunda guuti.";
       state.users.push({ name, email, pass });
       state.user = { name, email };
       save();
+      if (sb) {
+        await sb.from("profiles").upsert({ full_name: name, email, coins: state.coins }, { onConflict: "email" });
+      }
       authStatus.textContent = "Account uumameera!";
     }
 
-    function login() {
+    async function login() {
       const email = liEmail.value.trim(), pass = liPass.value;
       const found = state.users.find(u => u.email === email && u.pass === pass);
       if (!found) return authStatus.textContent = "Email ykn password sirrii miti.";
       state.user = { name: found.name, email: found.email };
+      if (sb) {
+        const { data } = await sb.from("profiles").select("coins").eq("email", email).maybeSingle();
+        if (data && typeof data.coins === "number") state.coins = Math.max(state.coins, data.coins);
+      }
       save();
       authStatus.textContent = `Baga nagaan dhufte, ${found.name}!`;
     }
@@ -357,6 +384,9 @@
           if (score > state.highScore) state.highScore = score;
           scoreVal.textContent = score;
           save();
+          if (sb && state.user) {
+            sb.from("profiles").update({ coins: state.coins }).eq("email", state.user.email);
+          }
           c.remove();
         };
         arena.appendChild(c);
@@ -372,13 +402,25 @@
       document.getElementById("gameArena").innerHTML = "";
     }
 
-    function savePaymentRequest() {
+    async function savePaymentRequest() {
       const method = payMethod.value;
       const account = payAccount.value.trim();
-      const amount = payAmount.value;
+      const amount = Number(payAmount.value);
       if (!account || !amount) return payMsg.textContent = "Account fi hamma galchi.";
       state.payments.push({ method, account, amount, date: new Date().toISOString() });
       save();
+      if (sb) {
+        const { error } = await sb.from("payments").insert({
+          user_email: state.user ? state.user.email : "guest",
+          method,
+          account_ref: account,
+          amount
+        });
+        if (error) {
+          payMsg.textContent = `Local galmaa'eera (Supabase error: ${error.message})`;
+          return;
+        }
+      }
       payMsg.textContent = `Galmaa'eera (${method}: ${amount}).`;
     }
 
@@ -391,6 +433,7 @@
 
     renderLesson();
     renderBadges();
+    loadAdFromSupabase();
     addChat("Barnoota konkolaataa, tekinoolojii, ykn afaan irratti gaaffii na gaafadhu.", "bot");
   </script>
 </body>
