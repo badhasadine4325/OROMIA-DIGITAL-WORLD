@@ -236,16 +236,14 @@
   </nav>
 
   <script>
-    // Project URL kee (https://xxxx.supabase.co) bakka REPLACE_WITH_YOUR_PROJECT_URL buusi
     const SUPABASE_CONFIG = {
-      url: "REPLACE_WITH_YOUR_PROJECT_URL",
+      url: "https://joemszuhcjsemewebfsd.supabase.co",
       anonKey: "sb_publishable_NXUSWQZC0SHz6f3gJtBBiw_qTTikFzj"
     };
 
     const isSupabaseReady =
       window.supabase &&
       SUPABASE_CONFIG.url.startsWith("https://") &&
-      !SUPABASE_CONFIG.url.includes("REPLACE_WITH_YOUR_PROJECT_URL") &&
       Boolean(SUPABASE_CONFIG.anonKey);
 
     const sb = isSupabaseReady
