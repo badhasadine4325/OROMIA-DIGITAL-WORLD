@@ -1,57 +1,684 @@
-<div class="card">
-  <h2>🌍 Oromia 5-Mode Arcade</h2>
-  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-    <button onclick="switchMode('runner')">🏃 Runner</button>
-    <button class="secondary" onclick="switchMode('builder')">🧱 Builder</button>
-    <button class="secondary" onclick="switchMode('puzzle')">🧩 Puzzle</button>
-    <button class="secondary" onclick="switchMode('arena')">🎯 Arena</button>
-    <button class="secondary" onclick="switchMode('lobby')">🪪 Lobby</button>
-  </div>
-  <div id="modeStage" class="game-arena" style="padding:12px;"></div>
-</div>
+<!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OROMIA DIGITAL WORLD 🌍</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #071310; --card: #10241e; --card-2: #163129;
+      --text: #f3f7f5; --muted: #a6bcb3; --gold: #f5b942;
+      --emerald: #19c37d; --danger: #ef4444; --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13352b, var(--bg) 60%);
+      color: var(--text); padding-bottom: 88px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: rgba(7,19,16,0.92);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; font-size: 15px; }
+    .pill {
+      background: var(--card-2); color: var(--gold);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .ad-banner {
+      background: linear-gradient(90deg, rgba(245,185,66,0.18), rgba(25,195,125,0.18));
+      border: 1px solid rgba(245,185,66,0.45); border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    h1,h2,h3 { margin: 0 0 8px; }
+    p { margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      margin-bottom: 10px; font-size: 14px;
+    }
+    button {
+      background: var(--emerald); color: #052015; border: none;
+      border-radius: 10px; padding: 10px 13px; font-weight: 700; cursor: pointer;
+    }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    button.gold { background: var(--gold); color: #1f1400; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .game-arena {
+      position: relative; height: 320px; border-radius: 14px;
+      background: #0a1b16; border: 1px solid var(--border); overflow: hidden;
+    }
+    .chat-box {
+      max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .msg { padding: 9px 12px; border-radius: 10px; max-width: 85%; font-size: 14px; }
+    .msg.user { align-self: flex-end; background: #1e4d3b; }
+    .msg.bot { align-self: flex-start; background: var(--card-2); }
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      display: flex; justify-content: space-around;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(7,19,16,0.96); border-top: 1px solid var(--border);
+    }
+    nav.bottom button { background: transparent; color: var(--muted); font-size: 11px; padding: 6px 8px; }
+    nav.bottom button.active { color: var(--gold); }
+    .tag {
+      display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: var(--card-2); color: var(--emerald); margin-bottom: 8px;
+    }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .mini-table th, .mini-table td {
+      border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left;
+    }
+    .warn { color: #fbbf24; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">OROMIA DIGITAL WORLD 🌍</div>
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <span class="pill" id="coinBadge">🪙 0</span>
+      <span class="pill" id="ptBadge">⭐ 0 pts</span>
+      <button class="pill" onclick="toggleLang()">OM / EN</button>
+    </div>
+  </header>
 
-<script>
-  function switchMode(mode) {
-    const stage = document.getElementById("modeStage");
-    if (mode === "builder") {
-      stage.innerHTML = `<div id="grid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;height:100%;"></div>`;
-      const g = document.getElementById("grid");
-      const tiles = ["#19c37d","#8b5e3c","#64748b","#0ea5e9"];
-      let ti = 0;
-      for (let i = 0; i < 48; i++) {
-        const cell = document.createElement("div");
-        cell.style.background = "#10241e";
-        cell.style.border = "1px solid rgba(255,255,255,0.1)";
-        cell.style.borderRadius = "4px";
-        cell.onclick = () => { cell.style.background = tiles[ti % tiles.length]; ti++; };
-        g.appendChild(cell);
+  <main>
+    <div class="ad-banner">
+      <div>
+        <strong id="adTitle">📢 Sponsored Ad</strong>
+        <div id="adText" style="font-size:13px; color:var(--muted);">Beeksisa kee asitti maxxansi — Oromia Digital World</div>
+      </div>
+      <button class="gold" onclick="openView('admin')">Admin</button>
+    </div>
+
+    <!-- 1. HOME -->
+    <section id="view-home" class="view active">
+      <div class="card">
+        <span class="tag">GLOBAL HUB • 5-MODE ARCADE</span>
+        <h1 id="heroTitle">Baga Nagaan Dhuftan!</h1>
+        <p id="heroSub">Barnoota Konkolaataa, Tekinoolojii, Q&A, fi Taphoota 5 bakka tokkotti.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button onclick="openView('game')">🎮 Tapha 5 Eegali</button>
+          <button class="gold" onclick="openView('profile')">💼 Wallet & Profiles</button>
+          <button class="secondary" onclick="openView('auth')">🔐 Register / Login</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>🚗 Barnoota Konkolaataa</h3><p>Mallattoo daandii, seera tiraafikaa fi of eeggannoo.</p></div>
+        <div class="card"><h3>💻 Tekinoolojii & AI</h3><p>Web, Telegram Bot, Supabase fi nageenya dijitaalaa.</p></div>
+        <div class="card"><h3>🌐 Haala Addunyaa</h3><p>Dinagdee, carraa hojii online fi tekinoolojii haaraa.</p></div>
+      </div>
+    </section>
+
+    <!-- 2. AUTH (SUPABASE + FALLBACK) -->
+    <section id="view-auth" class="view">
+      <div class="grid">
+        <div class="card">
+          <h2>Register (Account Cimaa)</h2>
+          <input id="suName" placeholder="Maqaa Guutuu / Username" />
+          <input id="suEmail" type="email" placeholder="Email (fkn: name@example.com)" />
+          <input id="suPass" type="password" placeholder="Password (6+ characters)" />
+          <input id="suPass2" type="password" placeholder="Confirm Password" />
+          <button onclick="signUp()">Account Uumi</button>
+        </div>
+        <div class="card">
+          <h2>Login</h2>
+          <input id="liEmail" type="email" placeholder="Email" />
+          <input id="liPass" type="password" placeholder="Password" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="gold" onclick="login()">Seeni (Login)</button>
+            <button class="secondary" onclick="logout()">Logout</button>
+          </div>
+          <p id="authStatus" style="margin-top:10px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LEARNING HUB -->
+    <section id="view-learn" class="view">
+      <div class="card">
+        <h2>📚 Kutaa Barnootaa</h2>
+        <select id="lessonSelect" onchange="renderLesson()">
+          <option value="driving">🚗 Barnoota Konkolaataa</option>
+          <option value="tech">💻 Tekinoolojii</option>
+          <option value="world">🌍 Haala Addunyaa</option>
+          <option value="en">🗣️ Afaan Oromoo ↔ English</option>
+        </select>
+        <div id="lessonBody" class="card" style="background:var(--card-2); margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <h2>💬 Study Q&A</h2>
+        <div id="chatBox" class="chat-box"></div>
+        <div style="display:flex; gap:8px;">
+          <input id="qaInput" placeholder="Gaaffii barreessi..." style="margin:0;" />
+          <button onclick="askTutor()">Ergi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 5-MODE ARCADE GAME -->
+    <section id="view-game" class="view">
+      <div class="card">
+        <h2>🌍 Oromia 5-Mode Arcade</h2>
+        <p>
+          Score: <strong id="scoreVal">0</strong> | High: <strong id="highVal">0</strong> |
+          Mode: <strong id="modeLabel">Runner</strong>
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button onclick="setArcadeMode('runner')">🏃 Runner</button>
+          <button class="secondary" onclick="setArcadeMode('builder')">🧱 Builder</button>
+          <button class="secondary" onclick="setArcadeMode('puzzle')">🧩 Puzzle</button>
+          <button class="secondary" onclick="setArcadeMode('arena')">🎯 Arena</button>
+          <button class="secondary" onclick="setArcadeMode('lobby')">🪪 Lobby</button>
+        </div>
+        <div id="arcadeControls" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+        <div class="game-arena">
+          <canvas id="arcadeCanvas" style="width:100%; height:100%; display:block; touch-action:none;"></canvas>
+        </div>
+        <p id="arcadeHint" style="margin-top:8px; font-size:13px;"></p>
+      </div>
+    </section>
+
+    <!-- 5. PROFILE, PER-GAME PROFILES & COIN/POINT WALLET -->
+    <section id="view-profile" class="view">
+      <div class="card">
+        <h2>👤 User Profile & Per-Game Profiles</h2>
+        <p id="profileInfo">Keessummaa (Guest)</p>
+        <table class="mini-table" id="gameProfilesTable"></table>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>🪙 Coin Buy Request (Ledger)</h3>
+          <p class="warn">Rate display: 1 Coin = $50 / 100 ETB (Backend gateway malee auto-charge hin godhu).</p>
+          <input id="buyCoinQty" type="number" min="1" value="1" placeholder="Baay'ina Coin" />
+          <select id="buyMethod">
+            <option>E-birr</option>
+            <option>International Bank (Ethiopia)</option>
+            <option>Telebirr</option>
+            <option>Visa Card</option>
+            <option>Mastercard</option>
+            <option>PayPal</option>
+          </select>
+          <input id="buyRef" placeholder="Reference / Account label (PIN/CVV hin galchin)" />
+          <button class="gold" onclick="requestCoinBuy()">Coin Request Ergi</button>
+          <p id="buyMsg" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="card">
+          <h3>⭐ Points Cash-Out Request</h3>
+          <p class="warn">Threshold: 10,000 pts → $50 / 200 ETB (Manual/Gateway review).</p>
+          <select id="payoutMethod">
+            <option>E-birr</option>
+            <option>International Bank (Ethiopia)</option>
+            <option>Telebirr</option>
+            <option>PayPal</option>
+          </select>
+          <input id="payoutAccount" placeholder="Recipient account / IBAN" />
+          <button onclick="requestPointsWithdraw()">Claim 10,000 pts</button>
+          <p id="payoutMsg" style="margin-top:8px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ADMIN / OWNER REVENUE & MASKED PAYOUT -->
+    <section id="view-admin" class="view">
+      <div class="card">
+        <h2>🛡️ Owner Dashboard & Revenue Targets</h2>
+        <div class="grid">
+          <div class="card" style="background:var(--card-2); margin:0;">
+            <h3>Monthly Target</h3>
+            <p><strong>$10B / mo</strong> • <strong>ETB 10B / mo</strong></p>
+          </div>
+          <div class="card" style="background:var(--card-2); margin:0;">
+            <h3>Yearly Target</h3>
+            <p><strong>$100B / yr</strong> • <strong>ETB 100B / yr</strong></p>
+          </div>
+        </div>
+        <p id="ownerLedgerSummary" style="margin-top:10px;"></p>
+
+        <hr style="border-color:var(--border); margin:14px 0;" />
+        <h3>Owner Payout Channels (Masked)</h3>
+        <input id="adminPin" type="password" placeholder="Owner View PIN (local demo: 1234)" />
+        <button class="secondary" onclick="revealOwnerChannels()">Show Masked Channels</button>
+        <p id="ownerChannels" style="margin-top:8px;"></p>
+
+        <hr style="border-color:var(--border); margin:14px 0;" />
+        <h3>Ad Update</h3>
+        <input id="adminAdTitle" placeholder="Ad Title" />
+        <input id="adminAdText" placeholder="Ad Text" />
+        <button onclick="updateAd()">Ad Jijjiiri</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button class="active" data-v="home" onclick="openView('home')">Home</button>
+    <button data-v="learn" onclick="openView('learn')">Barnoota</button>
+    <button data-v="game" onclick="openView('game')">Game</button>
+    <button data-v="profile" onclick="openView('profile')">Wallet</button>
+    <button data-v="auth" onclick="openView('auth')">Login</button>
+  </nav>
+
+  <script>
+    const SUPABASE_CONFIG = {
+      url: "https://joemszuhcjsemewebfsd.supabase.co",
+      anonKey: "sb_publishable_NXUSWQZC0SHz6f3gJtBBiw_qTTikFzj"
+    };
+
+    const sb = (window.supabase && SUPABASE_CONFIG.url.startsWith("https://"))
+      ? window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey)
+      : null;
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const GAME_KEYS = ["runner", "builder", "puzzle", "arena", "lobby"];
+    const defaultGameProfiles = () => Object.fromEntries(
+      GAME_KEYS.map(k => [k, { score: 0, high: 0, coins: 0, points: 0, plays: 0 }])
+    );
+
+    const state = JSON.parse(localStorage.getItem("odw_state_v2") || "null") || {
+      lang: "om",
+      coins: 0,
+      points: 0,
+      highScore: 0,
+      user: null,
+      ad: { title: "📢 Sponsored Ad", text: "Beeksisa kee asitti maxxansi — Oromia Digital World" },
+      gameProfiles: defaultGameProfiles(),
+      ownerShare: { usd: 0, etb: 0 },
+      ledger: []
+    };
+    state.gameProfiles = { ...defaultGameProfiles(), ...(state.gameProfiles || {}) };
+
+    function save() {
+      localStorage.setItem("odw_state_v2", JSON.stringify(state));
+      renderAll();
+    }
+
+    function renderGameProfilesTable() {
+      const tbl = document.getElementById("gameProfilesTable");
+      if (!tbl) return;
+      tbl.innerHTML = `
+        <tr><th>Game</th><th>Plays</th><th>High</th><th>Coins</th><th>Points</th></tr>
+        ${GAME_KEYS.map(k => {
+          const g = state.gameProfiles[k];
+          return `<tr><td>${k.toUpperCase()}</td><td>${g.plays}</td><td>${g.high}</td><td>${g.coins}</td><td>${g.points}</td></tr>`;
+        }).join("")}
+      `;
+    }
+
+    function renderAll() {
+      document.getElementById("coinBadge").textContent = `🪙 ${state.coins}`;
+      document.getElementById("ptBadge").textContent = `⭐ ${state.points} pts`;
+      document.getElementById("highVal").textContent = state.highScore;
+      document.getElementById("adTitle").textContent = state.ad.title;
+      document.getElementById("adText").textContent = state.ad.text;
+      document.getElementById("profileInfo").textContent = state.user
+        ? `${state.user.name} (${state.user.email}) — Coins: ${state.coins} | Points: ${state.points}`
+        : `Guest — Coins: ${state.coins} | Points: ${state.points}`;
+      document.getElementById("ownerLedgerSummary").textContent =
+        `Recorded Owner Share Ledger: $${state.ownerShare.usd.toLocaleString()} / ETB ${state.ownerShare.etb.toLocaleString()} | Requests: ${state.ledger.length}`;
+      renderGameProfilesTable();
+    }
+
+    function openView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("active", b.dataset.v === name));
+      if (name === "game") setArcadeMode(arcade.mode || "runner");
+      else stopArcadeLoop();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === "om" ? "en" : "om";
+      const om = state.lang === "om";
+      heroTitle.textContent = om ? "Baga Nagaan Dhuftan!" : "Welcome to Oromia Digital World!";
+      heroSub.textContent = om
+        ? "Barnoota Konkolaataa, Tekinoolojii, Q&A, fi Taphoota 5 bakka tokkotti."
+        : "Driving, tech, Q&A, and 5 arcade modes in one place.";
+      save();
+    }
+
+    // AUTH (Supabase Auth + local profile sync)
+    async function signUp() {
+      const name = suName.value.trim(), email = suEmail.value.trim(), pass = suPass.value, pass2 = suPass2.value;
+      if (!name || !email || pass.length < 6) return authStatus.textContent = "Name, email, fi password (6+) guuti.";
+      if (pass !== pass2) return authStatus.textContent = "Password wal hin simne.";
+      if (sb) {
+        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: name } } });
+        if (error) return authStatus.textContent = error.message;
+        state.user = { id: data.user?.id || null, name, email };
+        if (data.user?.id) {
+          await sb.from("profiles").upsert({ id: data.user.id, full_name: name, email, coins: state.coins }, { onConflict: "id" });
+        }
+        save();
+        authStatus.textContent = "Account uumameera! (Email confirmation yoo jiraate mirkaneessi)";
+      } else {
+        state.user = { name, email };
+        save();
+        authStatus.textContent = "Local account uumameera.";
       }
-      return;
     }
-    if (mode === "puzzle") {
-      stage.innerHTML = `<p>Match-3 starter — tuqiitii qabxii argadhu.</p><div id="pGrid" style="display:grid;grid-template-columns:repeat(5,44px);gap:6px;"></div>`;
-      const icons = ["🪙","⭐","💎","🌿","🔥"];
-      const pg = document.getElementById("pGrid");
-      for (let i = 0; i < 15; i++) {
-        const b = document.createElement("button");
-        b.textContent = icons[i % icons.length];
-        b.onclick = () => {
-          state.coins += 1;
-          save();
-          b.textContent = icons[Math.floor(Math.random()*icons.length)];
-        };
-        pg.appendChild(b);
+
+    async function login() {
+      const email = liEmail.value.trim(), pass = liPass.value;
+      if (!email || !pass) return authStatus.textContent = "Email fi password galchi.";
+      if (sb) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) return authStatus.textContent = error.message;
+        state.user = { id: data.user.id, name: data.user.user_metadata?.full_name || email.split("@")[0], email };
+        save();
+        authStatus.textContent = `Baga nagaan dhufte, ${state.user.name}!`;
       }
-      return;
     }
-    if (mode === "arena") {
-      stage.innerHTML = `<p>Target Arena — 🪙 tuqi!</p><button class="gold" onclick="state.coins+=2;save();">Hit Target (+2 🪙)</button>`;
-      return;
+
+    async function logout() {
+      if (sb) await sb.auth.signOut();
+      state.user = null;
+      save();
+      authStatus.textContent = "Logged out.";
     }
-    if (mode === "lobby") {
-      stage.innerHTML = `<p>Player: <strong>${state.user ? state.user.name : "Guest"}</strong> | Coins: <strong>${state.coins}</strong></p><p>Rooms: Oromia Hub • Tech Room • Driving Class</p>`;
-      return;
+
+    // LEARNING & Q&A
+    const LESSONS = {
+      driving: "<h3>🚗 Barnoota Konkolaataa</h3><p>STOP, speed limit, mirror fi seatbelt eegi.</p>",
+      tech: "<h3>💻 Tekinoolojii</h3><p>Supabase Auth + RLS + 5-mode HTML5 Canvas.</p>",
+      world: "<h3>🌍 Haala Addunyaa</h3><p>Digital compliance fi anti-fraud eeguun murteessaadha.</p>",
+      en: "<h3>🗣️ Afaan Oromoo ↔ English</h3><p>\"Akkam jirta?\" → \"How are you?\"</p>"
+    };
+    function renderLesson() { lessonBody.innerHTML = LESSONS[lessonSelect.value]; }
+    function addChat(text, cls) {
+      const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text;
+      chatBox.appendChild(d); chatBox.scrollTop = chatBox.scrollHeight;
     }
-    stage.innerHTML = `<p>Runner Mode — Start (20s) tuqiitii taphadhu.</p><button onclick="startGame()">Start (20s)</button>`;
-  }
-</script>
+    function askTutor() {
+      const q = qaInput.value.trim(); if (!q) return;
+      addChat(q, "user"); qaInput.value = "";
+      setTimeout(() => addChat("Gaaffii kee hubadheera — kutaa barnootaa fi game keessatti yaali.", "bot"), 200);
+    }
+
+    // COIN & POINT REQUESTS
+    async function requestCoinBuy() {
+      const qty = Math.max(1, Number(buyCoinQty.value || 1));
+      const method = buyMethod.value;
+      const ref = buyRef.value.trim() || "pending-ref";
+      const usd = qty * 50, etb = qty * 100;
+      state.coins += qty;
+      state.ownerShare.usd += usd;
+      state.ownerShare.etb += etb;
+      state.ledger.push({ type: "coin_buy_request", qty, usd, etb, method, ref, at: new Date().toISOString() });
+      save();
+      if (sb) {
+        await sb.from("payments").insert({
+          user_email: state.user?.email || "guest",
+          method: `BUY_COIN:${method}`,
+          account_ref: ref,
+          amount: etb
+        });
+      }
+      buyMsg.textContent = `Request galmaa'eera (+${qty} coin, $${usd} / ${etb} ETB ledger).`;
+    }
+
+    async function requestPointsWithdraw() {
+      if (state.points < 10000) return payoutMsg.textContent = "10,000 points ga'uu qaba.";
+      state.points -= 10000;
+      const method = payoutMethod.value;
+      const acc = payoutAccount.value.trim() || "masked";
+      state.ledger.push({ type: "points_cashout_request", points: 10000, usd: 50, etb: 200, method, acc, at: new Date().toISOString() });
+      save();
+      if (sb) {
+        await sb.from("payments").insert({
+          user_email: state.user?.email || "guest",
+          method: `CASHOUT_10K:${method}`,
+          account_ref: acc,
+          amount: 200
+        });
+      }
+      payoutMsg.textContent = "10,000 pts cash-out request galmaa'eera ($50 / 200 ETB).";
+    }
+
+    function revealOwnerChannels() {
+      if (adminPin.value !== "1234") return ownerChannels.textContent = "PIN sirrii miti.";
+      ownerChannels.textContent = "E-birr: +251•••719870 (masked) • International Bank Ethiopia: Configured in backend/vault.";
+    }
+
+    function updateAd() {
+      if (adminAdTitle.value.trim()) state.ad.title = adminAdTitle.value.trim();
+      if (adminAdText.value.trim()) state.ad.text = adminAdText.value.trim();
+      save();
+      openView("home");
+    }
+
+    // 5-MODE ARCADE ENGINE
+    const arcade = {
+      mode: "runner", raf: null, running: false, score: 0,
+      lane: 1, playerY: 0, vy: 0, speed: 5.5, items: [], spawnTick: 0,
+      cols: 12, rows: 8, grid: [], blockType: 1,
+      pCols: 6, pRows: 5, pBoard: [], pSelected: null,
+      player: { x: 180, y: 160, r: 14 }, targets: [], shield: 100,
+      avatarColor: "#19c37d", room: "Oromia Hub", lobbyPos: { x: 120, y: 170 }
+    };
+    const BLOCKS = [
+      { name: "Grass", color: "#19c37d" }, { name: "Wood", color: "#9a6b3e" },
+      { name: "Stone", color: "#64748b" }, { name: "Water", color: "#0ea5e9" },
+      { name: "Gold", color: "#f5b942" }
+    ];
+    const GEMS = ["🪙", "⭐", "💎", "🌿", "🔥"];
+
+    function getCanvasCtx() {
+      const canvas = document.getElementById("arcadeCanvas");
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, Math.floor(rect.width || canvas.parentElement.clientWidth || 360));
+      const h = Math.max(240, Math.floor(rect.height || 320));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w, h };
+    }
+
+    function rewardGame(addCoins = 0, addPoints = 0, addScore = 0) {
+      const gp = state.gameProfiles[arcade.mode];
+      gp.plays += 1;
+      arcade.score += addScore;
+      gp.score = arcade.score;
+      if (arcade.score > gp.high) gp.high = arcade.score;
+      if (arcade.score > state.highScore) state.highScore = arcade.score;
+      gp.coins += addCoins;
+      gp.points += addPoints;
+      state.coins += addCoins;
+      state.points += addPoints;
+      state.ownerShare.usd += addCoins * 0.05;
+      state.ownerShare.etb += addCoins * 0.10;
+      scoreVal.textContent = arcade.score;
+      save();
+    }
+
+    function stopArcadeLoop() {
+      arcade.running = false;
+      if (arcade.raf) cancelAnimationFrame(arcade.raf);
+      arcade.raf = null;
+    }
+
+    function setArcadeMode(mode) {
+      stopArcadeLoop();
+      arcade.mode = mode;
+      arcade.score = 0;
+      scoreVal.textContent = "0";
+      modeLabel.textContent = mode.toUpperCase();
+      const ctrl = arcadeControls;
+      ctrl.innerHTML = "";
+      if (mode === "runner") {
+        arcade.lane = 1; arcade.playerY = 0; arcade.vy = 0; arcade.speed = 5.5; arcade.items = []; arcade.spawnTick = 0;
+        ctrl.innerHTML = `<button onclick="runnerLeft()">⬅️</button><button class="gold" onclick="runnerJump()">⬆️</button><button onclick="runnerRight()">➡️</button>`;
+        arcadeHint.textContent = "Daandii 3 keessaa 🪙 walitti qabi (+1 coin, +250 pts).";
+        startRunnerLoop();
+      } else if (mode === "builder") {
+        if (!arcade.grid.length) arcade.grid = Array.from({ length: arcade.rows }, () => Array(arcade.cols).fill(0));
+        ctrl.innerHTML = BLOCKS.map((b, i) => `<button class="${arcade.blockType===i?'gold':'secondary'}" onclick="arcade.blockType=${i};setArcadeMode('builder')">${b.name}</button>`).join("");
+        arcadeHint.textContent = "Block tuqiitii ijaari (+100 pts).";
+        drawBuilder();
+      } else if (mode === "puzzle") {
+        initPuzzle();
+        ctrl.innerHTML = `<button class="gold" onclick="initPuzzle()">Shuffle</button>`;
+        arcadeHint.textContent = "Gems walitti aanan 2 wal jijjiiri.";
+        drawPuzzle();
+      } else if (mode === "arena") {
+        arcade.player = { x: 180, y: 160, r: 14 }; arcade.shield = 100; spawnArenaTargets();
+        arcadeHint.textContent = "🎯 rukuti, 💣 irraa fagaadhu.";
+        startArenaLoop();
+      } else if (mode === "lobby") {
+        arcadeHint.textContent = "Avatar sochoosi (+100 pts).";
+        drawLobby();
+      }
+    }
+
+    function runnerLeft() { arcade.lane = Math.max(0, arcade.lane - 1); }
+    function runnerRight() { arcade.lane = Math.min(2, arcade.lane + 1); }
+    function runnerJump() { if (arcade.playerY === 0) arcade.vy = -11; }
+
+    function startRunnerLoop() {
+      stopArcadeLoop(); arcade.running = true;
+      const step = () => {
+        if (!arcade.running || arcade.mode !== "runner") return;
+        const { ctx, w, h } = getCanvasCtx();
+        ctx.clearRect(0, 0, w, h);
+        const laneW = w / 3, groundY = h - 44;
+        for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? "#0f2a22" : "#0c221b"; ctx.fillRect(i * laneW + 4, 0, laneW - 8, h); }
+        arcade.playerY += arcade.vy; arcade.vy += 0.7;
+        if (arcade.playerY >= 0) { arcade.playerY = 0; arcade.vy = 0; }
+        arcade.spawnTick++;
+        if (arcade.spawnTick % 26 === 0) arcade.items.push({ lane: Math.floor(Math.random() * 3), y: -24, type: Math.random() < 0.72 ? "coin" : "obs" });
+        const px = arcade.lane * laneW + laneW / 2, py = groundY + arcade.playerY;
+        ctx.fillStyle = "#19c37d"; ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
+        for (let i = arcade.items.length - 1; i >= 0; i--) {
+          const it = arcade.items[i]; it.y += arcade.speed;
+          ctx.font = "24px system-ui"; ctx.textAlign = "center";
+          ctx.fillText(it.type === "coin" ? "🪙" : "🚧", it.lane * laneW + laneW / 2, it.y);
+          if (it.lane === arcade.lane && Math.abs(it.y - py) < 26) {
+            if (it.type === "coin") rewardGame(1, 250, 20);
+            else { arcade.score = Math.max(0, arcade.score - 15); scoreVal.textContent = arcade.score; }
+            arcade.items.splice(i, 1);
+          } else if (it.y > h + 30) arcade.items.splice(i, 1);
+        }
+        arcade.raf = requestAnimationFrame(step);
+      };
+      arcade.raf = requestAnimationFrame(step);
+    }
+
+    function drawBuilder() {
+      const { ctx, w, h } = getCanvasCtx(); ctx.clearRect(0, 0, w, h);
+      const cw = w / arcade.cols, ch = h / arcade.rows;
+      for (let r = 0; r < arcade.rows; r++) for (let c = 0; c < arcade.cols; c++) {
+        const v = arcade.grid[r][c];
+        ctx.fillStyle = v ? BLOCKS[v].color : "#0b1d17";
+        ctx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
+      }
+    }
+
+    function initPuzzle() {
+      arcade.pSelected = null;
+      arcade.pBoard = Array.from({ length: arcade.pRows }, () => Array.from({ length: arcade.pCols }, () => Math.floor(Math.random() * GEMS.length)));
+      drawPuzzle();
+    }
+    function drawPuzzle() {
+      const { ctx, w, h } = getCanvasCtx(); ctx.clearRect(0, 0, w, h);
+      const cw = w / arcade.pCols, ch = h / arcade.pRows;
+      for (let r = 0; r < arcade.pRows; r++) for (let c = 0; c < arcade.pCols; c++) {
+        const sel = arcade.pSelected && arcade.pSelected.r === r && arcade.pSelected.c === c;
+        ctx.fillStyle = sel ? "rgba(245,185,66,0.3)" : "#0f2820";
+        ctx.fillRect(c * cw + 3, r * ch + 3, cw - 6, ch - 6);
+        ctx.font = `${Math.floor(Math.min(cw, ch) * 0.55)}px system-ui`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(GEMS[arcade.pBoard[r][c]], c * cw + cw / 2, r * ch + ch / 2);
+      }
+    }
+
+    function spawnArenaTargets() {
+      arcade.targets = Array.from({ length: 6 }, (_, i) => ({
+        x: 50 + (i * 55) % 260, y: 50 + (i * 45) % 190,
+        vx: (Math.random() - 0.5) * 2.6, vy: (Math.random() - 0.5) * 2.6, bomb: i % 3 === 0
+      }));
+    }
+    function startArenaLoop() {
+      stopArcadeLoop(); arcade.running = true;
+      const step = () => {
+        if (!arcade.running || arcade.mode !== "arena") return;
+        const { ctx, w, h } = getCanvasCtx(); ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#f5b942"; ctx.beginPath(); ctx.arc(arcade.player.x, arcade.player.y, arcade.player.r, 0, Math.PI * 2); ctx.fill();
+        for (const t of arcade.targets) {
+          t.x += t.vx; t.y += t.vy;
+          if (t.x < 20 || t.x > w - 20) t.vx *= -1;
+          if (t.y < 30 || t.y > h - 20) t.vy *= -1;
+          ctx.font = "22px system-ui"; ctx.textAlign = "center";
+          ctx.fillText(t.bomb ? "💣" : "🎯", t.x, t.y + 7);
+        }
+        arcade.raf = requestAnimationFrame(step);
+      };
+      arcade.raf = requestAnimationFrame(step);
+    }
+
+    function drawLobby() {
+      const { ctx, w, h } = getCanvasCtx(); ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0b1e18"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = arcade.avatarColor; ctx.beginPath(); ctx.arc(arcade.lobbyPos.x, arcade.lobbyPos.y, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "12px system-ui"; ctx.textAlign = "center";
+      ctx.fillText(state.user?.name || "Guest", arcade.lobbyPos.x, arcade.lobbyPos.y - 28);
+    }
+
+    document.addEventListener("click", (e) => {
+      const canvas = document.getElementById("arcadeCanvas");
+      if (!canvas || e.target !== canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (arcade.mode === "builder") {
+        const c = Math.min(arcade.cols - 1, Math.max(0, Math.floor((x / rect.width) * arcade.cols)));
+        const r = Math.min(arcade.rows - 1, Math.max(0, Math.floor((y / rect.height) * arcade.rows)));
+        arcade.grid[r][c] = arcade.grid[r][c] === arcade.blockType ? 0 : arcade.blockType;
+        rewardGame(0, 100, 10); drawBuilder();
+      } else if (arcade.mode === "puzzle") {
+        const c = Math.min(arcade.pCols - 1, Math.max(0, Math.floor((x / rect.width) * arcade.pCols)));
+        const r = Math.min(arcade.pRows - 1, Math.max(0, Math.floor((y / rect.height) * arcade.pRows)));
+        if (!arcade.pSelected) arcade.pSelected = { r, c };
+        else {
+          const p = arcade.pSelected;
+          if (Math.abs(p.r - r) + Math.abs(p.c - c) === 1) {
+            const tmp = arcade.pBoard[p.r][p.c]; arcade.pBoard[p.r][p.c] = arcade.pBoard[r][c]; arcade.pBoard[r][c] = tmp;
+            rewardGame(1, 300, 30);
+          }
+          arcade.pSelected = null;
+        }
+        drawPuzzle();
+      } else if (arcade.mode === "arena") {
+        arcade.player.x = x; arcade.player.y = y;
+        for (const t of arcade.targets) if (!t.bomb && Math.hypot(t.x - x, t.y - y) < 28) { rewardGame(1, 200, 20); break; }
+      } else if (arcade.mode === "lobby") {
+        arcade.lobbyPos = { x, y }; rewardGame(0, 100, 10); drawLobby();
+      }
+    });
+
+    renderLesson();
+    renderAll();
+    addChat("Barnoota konkolaataa, tekinoolojii, ykn 5-mode arcade irratti gaaffii na gaafadhu.", "bot");
+  </script>
+</body>
+</html>
